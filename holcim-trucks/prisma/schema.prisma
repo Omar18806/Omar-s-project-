@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  AGENT_PORTE
+  AGENT_LOGISTIQUE
+  AGENT_EXPEDITION
+  ADMIN
+}
+
+enum TruckStatus {
+  EN_ATTENTE
+  ACCES_AUTORISE
+  VALIDE_LOGISTIQUE
+  EN_CHARGEMENT
+  CHARGE
+  TERMINE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      UserRole @default(AGENT_PORTE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  historyLogs HistoryLog[]
+}
+
+model Client {
+  id        String   @id @default(uuid())
+  name      String
+  address   String?
+  city      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trucks Truck[]
+}
+
+model Truck {
+  id              String      @id @default(uuid())
+  matricule       String
+  clientId        String?
+  client          Client?     @relation(fields: [clientId], references: [id])
+  productType     String?
+  quantity        Float
+  arrivalTime     DateTime    @default(now())
+  appointmentTime DateTime?
+  status          TruckStatus @default(EN_ATTENTE)
+  loadingType     String?
+  productBreakdown String?
+  weight          Float?
+  remarks         String?
+  loadingStart    DateTime?
+  loadingEnd      DateTime?
+  gateOpenedAt    DateTime?
+  paymentBlocked  Boolean     @default(false)
+  articleCode     String?
+  bonDeLogon      String?
+  circuit         String?
+  tare            Float?
+  commentaires    String?
+
+  // Logistics validation fields
+  vracCommand     String?
+  quality         String?
+  codeVAS         String?
+  authorizationTime DateTime?
+
+  // Loading tracking
+  entryTime       DateTime?
+  loadingStartTime DateTime?
+  loadingEndTime   DateTime?
+  exitTime        DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  historyLogs HistoryLog[]
+}
+
+model HistoryLog {
+  id        String   @id @default(uuid())
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+
+  truckId String?
+  truck   Truck?  @relation(fields: [truckId], references: [id])
+}
+
+model SystemLog {
+  id        String   @id @default(uuid())
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+
+  userId String?
+  userName String?
+}
+
+model Notification {
+  id             String   @id @default(uuid())
+  title          String
+  message        String
+  type           String   @default("INFO") // INFO, SUCCESS, WARNING, ERROR
+  truckMatricule String?
+  action         String
+  targetRole     String?  // AGENT_PORTE, AGENT_LOGISTIQUE, AGENT_EXPEDITION, ADMIN, or null for all
+  read           Boolean  @default(false)
+  createdAt      DateTime @default(now())
+}
